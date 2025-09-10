@@ -1,5 +1,8 @@
 # src/train/train_stage1.py
 import os, yaml, torch
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
+torch.set_num_threads(2)
 from torch.utils.data import DataLoader
 from ..data.kitti_lidar import KittiLiDARDataset
 from ..models.stage1_model import Stage1Model
@@ -20,8 +23,11 @@ def train(cfg_path):
     wd   = cfg["train"]["weight_decay"]
     topk = cfg["nms"]["topk_train"]
 
-    ds = KittiLiDARDataset(root, split='training', with_labels=True, max_points=16000)
-    dl = DataLoader(ds, batch_size=bs, shuffle=True, num_workers=nw, collate_fn=None)  # fixed N → no collate
+   
+    max_pts = cfg["dataset"].get("max_points", 4096)
+    ds = KittiLiDARDataset(root, split='training', with_labels=True, max_points=max_pts)
+    dl = DataLoader(ds, batch_size=bs, shuffle=True, num_workers=nw, pin_memory=False)
+
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model = Stage1Model(in_ch=4, feat_dim=feat, bin_S=S, bin_delta=dlt, yaw_bins=yawb, topk=topk).to(device)

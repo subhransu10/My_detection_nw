@@ -117,7 +117,7 @@ class PointNet2MSGBackbone(nn.Module):
         # ---- Set Abstraction (downsampling) ----
         # Level-1 uses only intensity as initial feature (C=1). Rel-xyz (+3) is added inside SA.
         self.sa1 = SetAbstractionMSG(
-            npoint=1024,
+            npoint=512,
             radii=[0.2, 0.4, 0.8],
             nsamples=[16, 32, 64],
             mlps=[[32, 32, 64], [64, 64, 128], [64, 96, 128]],
@@ -125,7 +125,7 @@ class PointNet2MSGBackbone(nn.Module):
         )
         # Channels after sa1 = 64 + 128 + 128 = 320
         self.sa2 = SetAbstractionMSG(
-            npoint=256,
+            npoint=128,
             radii=[0.4, 0.8, 1.2],
             nsamples=[16, 32, 64],
             mlps=[[64, 64, 128], [128, 128, 256], [128, 196, 256]],
@@ -133,7 +133,7 @@ class PointNet2MSGBackbone(nn.Module):
         )
         # Channels after sa2 = 128 + 256 + 256 = 640
         self.sa3 = SetAbstractionMSG(
-            npoint=64,
+            npoint=32,
             radii=[0.8, 1.6, 2.4],
             nsamples=[16, 32, 64],
             mlps=[[128, 128, 256], [256, 256, 512], [256, 384, 512]],

@@ -83,7 +83,7 @@ def decode_stage1(points, seg_logits, props, S=3.0, delta=0.5, yaw_bins=12, topk
         sb = scores[b]                        # (N,)
         bb = boxes_bev[b]                     # (N,5)
         # preselect top 2000 to keep NMS fast
-        pre_k = min(bb.shape[0], max(topk*5, 2000))
+        pre_k = min(bb.shape[0], max(topk*2, 800))
         top_vals, top_idx = torch.topk(sb, k=pre_k)
         keep = bev_nms_rotated(bb[top_idx], top_vals, iou_thr=iou_thr)
         keep = top_idx[keep][:topk]
