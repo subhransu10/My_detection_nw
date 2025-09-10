@@ -24,6 +24,11 @@ class ProposalHead(nn.Module):
             nn.Conv1d(in_ch, hidden, 1, bias=False), nn.BatchNorm1d(hidden), nn.ReLU(True),
             nn.Conv1d(hidden, out_ch, 1)
         )
+        for m in self.net.modules():
+            if isinstance(m, torch.nn.Conv1d):
+                torch.nn.init.normal_(m.weight, mean=0.0, std=0.001)
+                if m.bias is not None:
+                    torch.nn.init.constant_(m.bias, 0.0)
 
     def forward(self, feats):  # feats: (B,C,N)
         out = self.net(feats)  # (B, C_out, N)

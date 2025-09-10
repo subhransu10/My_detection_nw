@@ -14,7 +14,7 @@ model:
   yaw_bins: 12
 train:
   epochs: 200
-  lr: 0.002
+  lr: 0.0015
   optimizer: adam
   weight_decay: 0.0
   augment:

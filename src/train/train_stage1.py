@@ -31,22 +31,35 @@ def train(cfg_path):
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     model = Stage1Model(in_ch=4, feat_dim=feat, bin_S=S, bin_delta=dlt, yaw_bins=yawb, topk=topk).to(device)
+    use_amp = torch.cuda.is_available()
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
     optim = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
 
     for it, batch in enumerate(dl, 1):
-        pts = batch["points"].to(device) if isinstance(batch, dict) else batch[0].to(device)  # if using collate, adapt
-        t = batch["targets"]
-        targ = {k: v.to(device) for k,v in t.items()}
+    # batch is a dict produced by PyTorch’s default collate
+        pts = batch["points"].to(device)                 # (B, N, 4)
+        tgt = {k: v.to(device) for k, v in batch["targets"].items()}
 
-        seg, props = model(pts)
-        loss_dict = proposal_loss(pts, targ, seg, props, S=S, delta=dlt, yaw_bins=yawb, seg_alpha=cfg["model"]["seg_focal_alpha"], seg_gamma=cfg["model"]["seg_focal_gamma"])
-        optim.zero_grad()
-        loss_dict["loss"].backward()
-        optim.step()
+        optim.zero_grad(set_to_none=True)
+        with torch.amp.autocast(device_type="cuda", enabled=use_amp):
+            seg, props = model(pts)
+            loss_dict = proposal_loss(
+                pts, tgt, seg, props,
+                S=S, delta=dlt, yaw_bins=yawb,
+                seg_alpha=cfg["model"]["seg_focal_alpha"],
+                seg_gamma=cfg["model"]["seg_focal_gamma"]
+        )
+        loss = loss_dict["loss"]
+
+    # backward + clip + step (AMP)
+        scaler.scale(loss).backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        scaler.step(optim)
+        scaler.update()
 
         if it % 10 == 0:
-            print(f"iter {it:05d} | loss {loss_dict['loss'].item():.3f} | seg {loss_dict['seg'].item():.3f}")
+            print(f"iter {it:05d} | loss {loss.item():.3f} | seg {loss_dict['seg'].item():.3f}")
 
 if __name__ == "__main__":
     import argparse
