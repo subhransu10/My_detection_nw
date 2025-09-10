@@ -1,0 +1,28 @@
+dataset:
+  name: KITTI_like
+  root: /media/suba/Expansion/My_workspace/Dataset/KITTI
+  batch_size: 8
+  num_workers: 6
+model:
+  backbone: pointnet2_msg
+  feat_dim: 128
+  seg_focal_alpha: 0.25
+  seg_focal_gamma: 2.0
+  bin_S: 3.0          # meters
+  bin_delta: 0.5      # meters
+  yaw_bins: 12
+train:
+  epochs: 200
+  lr: 0.002
+  optimizer: adam
+  weight_decay: 0.0
+  augment:
+    flip: true
+    scale_min: 0.95
+    scale_max: 1.05
+    rot_deg: 10
+nms:
+  train_iou: 0.85
+  test_iou: 0.80
+  topk_train: 300
+  topk_test: 100
