@@ -42,33 +42,59 @@ class KittiLiDARDataset(Dataset):
         if self.with_labels:
             calib = read_calib(os.path.join(self.calib_dir, f'{idx}.txt'))
             labels_cam = read_label2(os.path.join(self.label_dir, f'{idx}.txt'))
-            boxes_lidar, T_inv = cam_boxes_to_lidar(calib['Tr_velo_to_cam'], labels_cam)
+
+            # Safe-guard: if there are no labels, return all-background targets
+            if labels_cam["x"].numel() == 0:
+                N = pts.shape[0]
+                fg = torch.zeros(N, dtype=torch.long)
+                zeros = torch.zeros(N, dtype=torch.float32)
+                out["targets"] = {"fg": fg, "cx": zeros, "cy": zeros, "cz": zeros,
+                                  "yaw": zeros, "h": zeros, "w": zeros, "l": zeros}
+                out["meta"] = {"idx": idx}
+                return out
+
+            # Camera -> LiDAR boxes
+            boxes_lidar, _ = cam_boxes_to_lidar(calib['Tr_velo_to_cam'], labels_cam)
 
             N = pts.shape[0]
             fg = torch.zeros(N, dtype=torch.long)
             cx = torch.zeros(N); cy = torch.zeros(N); cz = torch.zeros(N)
-            yaw = torch.zeros(N); h = torch.zeros(N); w = torch.zeros(N); l = torch.zeros(N)
+            yaw = torch.zeros(N); h  = torch.zeros(N); w  = torch.zeros(N); l = torch.zeros(N)
 
             # Assign per-point targets using first matching box (greedy)
-            if boxes_lidar["cx"].numel() > 0:
-                P = pts[:, :3]
-                for j in range(boxes_lidar["cx"].numel()):
+            M = boxes_lidar["cx"].numel()
+            if M > 0:
+                P = pts[:, :3]  # (N,3)
+                for j in range(M):
+                    # fetch GT box j
+                    cx_j  = boxes_lidar["cx"][j]
+                    cy_j  = boxes_lidar["cy"][j]
+                    cz_j  = boxes_lidar["cz"][j]
+                    w_j   = boxes_lidar["w"][j]
+                    l_j   = boxes_lidar["l"][j]
+                    h_j   = boxes_lidar["h"][j]
+                    yaw_j = boxes_lidar["yaw"][j]
+
+                    # --- dilation for assignment only (robust FG labeling) ---
+                    assign_w = w_j + 0.2
+                    assign_l = l_j + 0.2
+
                     mask = point_in_3d_box(
                         P,
-                        boxes_lidar["cx"][j], boxes_lidar["cy"][j], boxes_lidar["cz"][j],
-                        boxes_lidar["w"][j], boxes_lidar["l"][j], boxes_lidar["h"][j],
-                        boxes_lidar["yaw"][j],
+                        cx_j, cy_j, cz_j,
+                        assign_w, assign_l, h_j,
+                        yaw_j,
                     )
                     # fill only where not already assigned
                     new_idx = (~fg.bool()) & mask
-                    fg[new_idx] = 1
-                    cx[new_idx] = boxes_lidar["cx"][j]
-                    cy[new_idx] = boxes_lidar["cy"][j]
-                    cz[new_idx] = boxes_lidar["cz"][j]
-                    yaw[new_idx] = boxes_lidar["yaw"][j]
-                    h[new_idx]   = boxes_lidar["h"][j]
-                    w[new_idx]   = boxes_lidar["w"][j]
-                    l[new_idx]   = boxes_lidar["l"][j]
+                    fg[new_idx]  = 1
+                    cx[new_idx]  = cx_j
+                    cy[new_idx]  = cy_j
+                    cz[new_idx]  = cz_j
+                    yaw[new_idx] = yaw_j
+                    h[new_idx]   = h_j
+                    w[new_idx]   = w_j
+                    l[new_idx]   = l_j
 
             out["targets"] = {
                 "fg": fg, "cx": cx, "cy": cy, "cz": cz,
@@ -79,3 +105,4 @@ class KittiLiDARDataset(Dataset):
             out["targets"] = None
             out["meta"] = {"idx": idx}
         return out
+

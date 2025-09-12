@@ -3,7 +3,7 @@ dataset:
   root: /media/suba/Expansion/My_workspace/Dataset/KITTI
   batch_size: 2
   num_workers: 0
-  max_points: 4096
+  max_points: 8192
 model:
   backbone: pointnet2_msg
   feat_dim: 128

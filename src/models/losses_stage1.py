@@ -29,6 +29,8 @@ def proposal_loss(points, targets, seg_logits, props,
 
     # if not enough positives, return seg-only
     mask = (fg > 0.5)
+    fg_count = int(mask.sum().item())
+    had_fg = fg_count >= 8
     if mask.sum() < 8:
         loss = w_seg * seg_loss
         return {
@@ -113,5 +115,6 @@ def proposal_loss(points, targets, seg_logits, props,
         "bin_x": x_bin_ce.detach(), "bin_z": z_bin_ce.detach(),
         "res_x": x_res_l1.detach(), "res_z": z_res_l1.detach(),
         "yaw_bin": yaw_bin_ce.detach(), "yaw_res": yaw_res_l1.detach(),
-        "y": y_res_l1.detach(), "size": size_l1.detach()
+        "y": y_res_l1.detach(), "size": size_l1.detach(),
+        "fg_count": torch.tensor(fg_count, device=device), "had_fg": torch.tensor(1 if had_fg else 0, device=device)
     }

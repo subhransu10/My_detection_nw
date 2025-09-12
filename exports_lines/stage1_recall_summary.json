@@ -1,0 +1,50 @@
+{
+  "iou_0.50_top10": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.50_top50": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.50_top100": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.50_top300": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.70_top10": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.70_top50": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.70_top100": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  },
+  "iou_0.70_top300": {
+    "recall": 0.0,
+    "tp": 0,
+    "gt": 0,
+    "skipped": 165
+  }
+}
