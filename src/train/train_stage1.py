@@ -1,4 +1,5 @@
 # src/train/train_stage1.py
+# training for stage 1 (proposal generation) of the 3D object detection pipeline
 import os
 import yaml
 import torch
